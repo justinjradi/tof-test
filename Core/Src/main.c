@@ -132,7 +132,7 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-//  	proximity_value = VL53L0X_PROXIMITY_GetDistance();
+  	proximity_value = VL53L0X_PROXIMITY_GetDistance();
   	sprintf(buffer, "Proximity = %d mm\r\n", proximity_value);
   	HAL_UART_Transmit(&huart1, (uint8_t *)buffer, strlen(buffer), 100);
   	HAL_Delay(333);
@@ -379,7 +379,7 @@ static uint16_t VL53L0X_PROXIMITY_GetDistance(void)
 {
   VL53L0X_RangingMeasurementData_t RangingMeasurementData;
   VL53L0X_Error result = VL53L0X_ERROR_NOT_IMPLEMENTED;
-  VL53L0X_PerformSingleRangingMeasurement(&Dev, &RangingMeasurementData);
+  result = VL53L0X_PerformSingleRangingMeasurement(&Dev, &RangingMeasurementData);
 
   return RangingMeasurementData.RangeMilliMeter;
 }
