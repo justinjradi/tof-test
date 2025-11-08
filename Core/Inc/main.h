@@ -59,6 +59,7 @@ void Error_Handler(void);
 /* Private defines -----------------------------------------------------------*/
 
 /* USER CODE BEGIN Private defines */
+extern I2C_HandleTypeDef hi2c2_extern;
 
 /* USER CODE END Private defines */
 

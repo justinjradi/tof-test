@@ -14,6 +14,11 @@
   * If no LICENSE file comes with this software, it is provided AS-IS.
   *
   ******************************************************************************
+  *
+  * VL53L0X_PROXIMITY_MspInit(), VL53L0X_PROXIMITY_GetDistance(), and
+  * VL53L0X_PROXIMITY_Init() sourced from https://github.com/STMicroelectronics/
+  * STM32CubeL4/tree/master/Projects/B-L475E-IOT01A/Applications/Proximity
+  *
   */
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
@@ -21,7 +26,10 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include <string.h>
+#include "vl53l0x_def.h"
+#include "vl53l0x_api.h"
+#include "vl53l0x_tof.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -31,6 +39,13 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
+#define BUFFER_SIZE								64
+
+// PC6 reserved for proximity sensor!
+#define VL53L0X_XSHUT_Pin 				GPIO_PIN_6
+#define VL53L0X_XSHUT_GPIO_Port 	GPIOC
+#define PROXIMITY_I2C_ADDRESS			((uint16_t)0x0052)
+#define VL53L0X_ID								((uint16_t)0xEEAA)
 
 /* USER CODE END PD */
 
@@ -43,9 +58,19 @@
 /* Private variables ---------------------------------------------------------*/
 I2C_HandleTypeDef hi2c2;
 
+QSPI_HandleTypeDef hqspi;
+
+UART_HandleTypeDef huart1;
+
 /* USER CODE BEGIN PV */
-extern I2C_HandleTypeDef hi2c2_extern;
-#define hi2c2 hi2c2_extern;
+VL53L0X_Dev_t Dev =
+{
+  .I2cHandle = &hi2c2,
+  .I2cDevAddr = PROXIMITY_I2C_ADDRESS
+};
+
+char buffer[BUFFER_SIZE];
+uint16_t proximity_value;
 
 /* USER CODE END PV */
 
@@ -53,8 +78,12 @@ extern I2C_HandleTypeDef hi2c2_extern;
 void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_I2C2_Init(void);
+static void MX_QUADSPI_Init(void);
+static void MX_USART1_UART_Init(void);
 /* USER CODE BEGIN PFP */
-
+static void VL53L0X_PROXIMITY_MspInit(void);
+static uint16_t VL53L0X_PROXIMITY_GetDistance(void);
+static void VL53L0X_PROXIMITY_Init(void);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -92,14 +121,21 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_I2C2_Init();
+  MX_QUADSPI_Init();
+  MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
-
+  VL53L0X_PROXIMITY_Init();
+  proximity_value = 0;
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+//  	proximity_value = VL53L0X_PROXIMITY_GetDistance();
+  	sprintf(buffer, "Proximity = %d mm\r\n", proximity_value);
+  	HAL_UART_Transmit(&huart1, (uint8_t *)buffer, strlen(buffer), 100);
+  	HAL_Delay(333);
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -206,6 +242,74 @@ static void MX_I2C2_Init(void)
 }
 
 /**
+  * @brief QUADSPI Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_QUADSPI_Init(void)
+{
+
+  /* USER CODE BEGIN QUADSPI_Init 0 */
+
+  /* USER CODE END QUADSPI_Init 0 */
+
+  /* USER CODE BEGIN QUADSPI_Init 1 */
+
+  /* USER CODE END QUADSPI_Init 1 */
+  /* QUADSPI parameter configuration*/
+  hqspi.Instance = QUADSPI;
+  hqspi.Init.ClockPrescaler = 255;
+  hqspi.Init.FifoThreshold = 1;
+  hqspi.Init.SampleShifting = QSPI_SAMPLE_SHIFTING_NONE;
+  hqspi.Init.FlashSize = 1;
+  hqspi.Init.ChipSelectHighTime = QSPI_CS_HIGH_TIME_1_CYCLE;
+  hqspi.Init.ClockMode = QSPI_CLOCK_MODE_0;
+  if (HAL_QSPI_Init(&hqspi) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN QUADSPI_Init 2 */
+
+  /* USER CODE END QUADSPI_Init 2 */
+
+}
+
+/**
+  * @brief USART1 Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_USART1_UART_Init(void)
+{
+
+  /* USER CODE BEGIN USART1_Init 0 */
+
+  /* USER CODE END USART1_Init 0 */
+
+  /* USER CODE BEGIN USART1_Init 1 */
+
+  /* USER CODE END USART1_Init 1 */
+  huart1.Instance = USART1;
+  huart1.Init.BaudRate = 115200;
+  huart1.Init.WordLength = UART_WORDLENGTH_8B;
+  huart1.Init.StopBits = UART_STOPBITS_1;
+  huart1.Init.Parity = UART_PARITY_NONE;
+  huart1.Init.Mode = UART_MODE_TX_RX;
+  huart1.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+  huart1.Init.OverSampling = UART_OVERSAMPLING_16;
+  huart1.Init.OneBitSampling = UART_ONE_BIT_SAMPLE_DISABLE;
+  huart1.AdvancedInit.AdvFeatureInit = UART_ADVFEATURE_NO_INIT;
+  if (HAL_UART_Init(&huart1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN USART1_Init 2 */
+
+  /* USER CODE END USART1_Init 2 */
+
+}
+
+/**
   * @brief GPIO Initialization Function
   * @param None
   * @retval None
@@ -217,16 +321,84 @@ static void MX_GPIO_Init(void)
   /* USER CODE END MX_GPIO_Init_1 */
 
   /* GPIO Ports Clock Enable */
-  __HAL_RCC_GPIOB_CLK_ENABLE();
   __HAL_RCC_GPIOA_CLK_ENABLE();
+  __HAL_RCC_GPIOB_CLK_ENABLE();
+  __HAL_RCC_GPIOE_CLK_ENABLE();
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
+  __HAL_RCC_GPIOC_CLK_ENABLE();		// VL53L0X uses PC6
 
   /* USER CODE END MX_GPIO_Init_2 */
 }
 
 /* USER CODE BEGIN 4 */
+// Private function implementations
+static void VL53L0X_PROXIMITY_Init(void)
+{
+  uint16_t vl53l0x_id = 0;
+  VL53L0X_DeviceInfo_t VL53L0X_DeviceInfo;
 
+  /* Initialize IO interface */
+  // SENSOR_IO_Init();
+  VL53L0X_PROXIMITY_MspInit();
+
+  memset(&VL53L0X_DeviceInfo, 0, sizeof(VL53L0X_DeviceInfo_t));
+
+  if (VL53L0X_ERROR_NONE == VL53L0X_GetDeviceInfo(&Dev, &VL53L0X_DeviceInfo))
+  {
+    if (VL53L0X_ERROR_NONE == VL53L0X_RdWord(&Dev, VL53L0X_REG_IDENTIFICATION_MODEL_ID, (uint16_t *) &vl53l0x_id))
+    {
+      if (vl53l0x_id == VL53L0X_ID)
+      {
+        if (VL53L0X_ERROR_NONE == VL53L0X_DataInit(&Dev))
+        {
+          Dev.Present = 1;
+          SetupSingleShot(Dev);
+        }
+        else
+        {
+        	Error_Handler();
+          // printf("VL53L0X Time of Flight Failed to send its ID!\n");
+        }
+      }
+    }
+    else
+    {
+    	Error_Handler();
+      // printf("VL53L0X Time of Flight Failed to Initialize!\n");
+    }
+  }
+  else
+  {
+  	Error_Handler();
+    // printf("VL53L0X Time of Flight Failed to get infos!\n");
+  }
+}
+
+static uint16_t VL53L0X_PROXIMITY_GetDistance(void)
+{
+  VL53L0X_RangingMeasurementData_t RangingMeasurementData;
+  VL53L0X_Error result = VL53L0X_ERROR_NOT_IMPLEMENTED;
+  VL53L0X_PerformSingleRangingMeasurement(&Dev, &RangingMeasurementData);
+
+  return RangingMeasurementData.RangeMilliMeter;
+}
+
+static void VL53L0X_PROXIMITY_MspInit(void)
+{
+  GPIO_InitTypeDef GPIO_InitStruct;
+
+  /*Configure GPIO pin : VL53L0X_XSHUT_Pin */
+  GPIO_InitStruct.Pin = VL53L0X_XSHUT_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+  HAL_GPIO_Init(VL53L0X_XSHUT_GPIO_Port, &GPIO_InitStruct);
+
+  HAL_GPIO_WritePin(VL53L0X_XSHUT_GPIO_Port, VL53L0X_XSHUT_Pin, GPIO_PIN_SET);
+
+  HAL_Delay(1000);
+}
 /* USER CODE END 4 */
 
 /**
