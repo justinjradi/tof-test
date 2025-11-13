@@ -41,12 +41,6 @@
 /* USER CODE BEGIN PD */
 #define BUFFER_SIZE								64
 
-// PC6 reserved for proximity sensor!
-#define VL53L0X_XSHUT_Pin 				GPIO_PIN_6
-#define VL53L0X_XSHUT_GPIO_Port 	GPIOC
-#define PROXIMITY_I2C_ADDRESS			((uint16_t)0x0052)
-#define VL53L0X_ID								((uint16_t)0xEEAA)
-
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -63,15 +57,8 @@ QSPI_HandleTypeDef hqspi;
 UART_HandleTypeDef huart1;
 
 /* USER CODE BEGIN PV */
-VL53L0X_Dev_t Dev =
-{
-  .I2cHandle = &hi2c2,
-  .I2cDevAddr = PROXIMITY_I2C_ADDRESS
-};
-
 char buffer[BUFFER_SIZE];
-uint16_t proximity_value;
-
+int distance;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -81,9 +68,8 @@ static void MX_I2C2_Init(void);
 static void MX_QUADSPI_Init(void);
 static void MX_USART1_UART_Init(void);
 /* USER CODE BEGIN PFP */
-static void VL53L0X_PROXIMITY_MspInit(void);
-static uint16_t VL53L0X_PROXIMITY_GetDistance(void);
-static void VL53L0X_PROXIMITY_Init(void);
+HAL_StatusTypeDef TOF_start(void);
+HAL_StatusTypeDef TOF_get_distance(int* distance);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -124,18 +110,35 @@ int main(void)
   MX_QUADSPI_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
-  VL53L0X_PROXIMITY_Init();
-  proximity_value = 0;
+  TOF_start();
+  distance = -1;
+  HAL_StatusTypeDef status = HAL_ERROR;
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-  	proximity_value = VL53L0X_PROXIMITY_GetDistance();
-  	sprintf(buffer, "Proximity = %d mm\r\n", proximity_value);
+    status = TOF_start();
+  	if (status != HAL_OK)
+  	{
+  		Error_Handler();
+  	}
+  	status = TOF_get_distance(&distance);
+  	if (status == HAL_ERROR || status == HAL_TIMEOUT)
+  	{
+  		Error_Handler();
+  	}
+  	if (status == HAL_BUSY)
+  	{
+  		sprintf(buffer, "N/A\r\n");
+  	}
+  	if (status != HAL_BUSY)
+  	{
+    	sprintf(buffer, "Distance = %d mm\r\n", distance);
+  	}
   	HAL_UART_Transmit(&huart1, (uint8_t *)buffer, strlen(buffer), 100);
-  	HAL_Delay(333);
+  	HAL_Delay(10);
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -333,71 +336,51 @@ static void MX_GPIO_Init(void)
 
 /* USER CODE BEGIN 4 */
 // Private function implementations
-static void VL53L0X_PROXIMITY_Init(void)
+HAL_StatusTypeDef TOF_start(void)
 {
-  uint16_t vl53l0x_id = 0;
-  VL53L0X_DeviceInfo_t VL53L0X_DeviceInfo;
-
-  /* Initialize IO interface */
-  // SENSOR_IO_Init();
-  VL53L0X_PROXIMITY_MspInit();
-
-  memset(&VL53L0X_DeviceInfo, 0, sizeof(VL53L0X_DeviceInfo_t));
-
-  if (VL53L0X_ERROR_NONE == VL53L0X_GetDeviceInfo(&Dev, &VL53L0X_DeviceInfo))
-  {
-    if (VL53L0X_ERROR_NONE == VL53L0X_RdWord(&Dev, VL53L0X_REG_IDENTIFICATION_MODEL_ID, (uint16_t *) &vl53l0x_id))
-    {
-      if (vl53l0x_id == VL53L0X_ID)
-      {
-        if (VL53L0X_ERROR_NONE == VL53L0X_DataInit(&Dev))
-        {
-          Dev.Present = 1;
-          SetupSingleShot(Dev);
-        }
-        else
-        {
-        	Error_Handler();
-          // printf("VL53L0X Time of Flight Failed to send its ID!\n");
-        }
-      }
-    }
-    else
-    {
-    	Error_Handler();
-      // printf("VL53L0X Time of Flight Failed to Initialize!\n");
-    }
-  }
-  else
-  {
-  	Error_Handler();
-    // printf("VL53L0X Time of Flight Failed to get infos!\n");
-  }
+	uint8_t addressWrite = 0x52;
+	uint8_t turnOn[] = {0x00, 0x01};
+	return HAL_I2C_Master_Transmit(&hi2c2, addressWrite, turnOn, 2, 1);
+	HAL_Delay(10);
 }
 
-static uint16_t VL53L0X_PROXIMITY_GetDistance(void)
+HAL_StatusTypeDef TOF_get_distance(int* distance_p)
 {
-  VL53L0X_RangingMeasurementData_t RangingMeasurementData;
-  VL53L0X_Error result = VL53L0X_ERROR_NOT_IMPLEMENTED;
-  result = VL53L0X_PerformSingleRangingMeasurement(&Dev, &RangingMeasurementData);
-
-  return RangingMeasurementData.RangeMilliMeter;
-}
-
-static void VL53L0X_PROXIMITY_MspInit(void)
-{
-  GPIO_InitTypeDef GPIO_InitStruct;
-
-  /*Configure GPIO pin : VL53L0X_XSHUT_Pin */
-  GPIO_InitStruct.Pin = VL53L0X_XSHUT_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_PULLUP;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
-  HAL_GPIO_Init(VL53L0X_XSHUT_GPIO_Port, &GPIO_InitStruct);
-
-  HAL_GPIO_WritePin(VL53L0X_XSHUT_GPIO_Port, VL53L0X_XSHUT_Pin, GPIO_PIN_SET);
-
-  HAL_Delay(1000);
+	if (distance_p == NULL)
+	{
+		return HAL_ERROR;
+	}
+	HAL_StatusTypeDef status = HAL_ERROR;
+	uint8_t addressWrite = 0x52;
+	uint8_t addressRead = 0x53;
+	uint8_t resultAddress[] = {0x1e};
+	uint8_t rawData[] = {0, 0};
+	status = HAL_I2C_Master_Transmit(&hi2c2, addressWrite, resultAddress, 1, 1);
+	if (status != HAL_OK)
+	{
+		return status;
+	}
+	HAL_Delay(1);
+	status = HAL_I2C_Master_Receive(&hi2c2, addressRead, rawData, 2, 1);
+	if (status != HAL_OK)
+	{
+		return status;
+	}
+	*distance_p = (rawData[0] << 8) + rawData[1] - 20;
+	if (*distance_p == 0 || *distance_p == 8170)
+	{
+		return HAL_BUSY;
+	}
+	return HAL_OK;
+//	if (*distance_p < 0)
+//	{
+//		*distance_p = 0;
+//	}
+//	else if (*distance_p > 2000)
+//	{
+//		*distance_p = 123;
+//	}
+	return HAL_OK;
 }
 /* USER CODE END 4 */
 
