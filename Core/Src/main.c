@@ -30,6 +30,7 @@
 #include "vl53l0x_def.h"
 #include "vl53l0x_api.h"
 #include "vl53l0x_tof.h"
+#include "tof.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -68,8 +69,7 @@ static void MX_I2C2_Init(void);
 static void MX_QUADSPI_Init(void);
 static void MX_USART1_UART_Init(void);
 /* USER CODE BEGIN PFP */
-HAL_StatusTypeDef TOF_start(void);
-HAL_StatusTypeDef TOF_get_distance(int* distance);
+
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -110,34 +110,21 @@ int main(void)
   MX_QUADSPI_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
-  TOF_start();
   distance = -1;
-  HAL_StatusTypeDef status = HAL_ERROR;
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-    status = TOF_start();
-  	if (status != HAL_OK)
+  	enum TOF_Status cover_it_status = TOF_PENDING;
+  	while (cover_it_status != TOF_SUCCESS)
   	{
-  		Error_Handler();
+  		cover_it_status = TOF_run_task(&hi2c2);
+  		HAL_Delay(10);
   	}
-  	status = TOF_get_distance(&distance);
-  	if (status == HAL_ERROR || status == HAL_TIMEOUT)
-  	{
-  		Error_Handler();
-  	}
-  	if (status == HAL_BUSY)
-  	{
-  		sprintf(buffer, "N/A\r\n");
-  	}
-  	if (status != HAL_BUSY)
-  	{
-    	sprintf(buffer, "Distance = %d mm\r\n", distance);
-  	}
-  	HAL_UART_Transmit(&huart1, (uint8_t *)buffer, strlen(buffer), 100);
+  	//    sprintf(buffer, "Distance = %d mm\r\n", distance);
+  	//  	HAL_UART_Transmit(&huart1, (uint8_t *)buffer, strlen(buffer), 100);
   	HAL_Delay(10);
     /* USER CODE END WHILE */
 
@@ -335,53 +322,7 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
-// Private function implementations
-HAL_StatusTypeDef TOF_start(void)
-{
-	uint8_t addressWrite = 0x52;
-	uint8_t turnOn[] = {0x00, 0x01};
-	return HAL_I2C_Master_Transmit(&hi2c2, addressWrite, turnOn, 2, 1);
-	HAL_Delay(10);
-}
 
-HAL_StatusTypeDef TOF_get_distance(int* distance_p)
-{
-	if (distance_p == NULL)
-	{
-		return HAL_ERROR;
-	}
-	HAL_StatusTypeDef status = HAL_ERROR;
-	uint8_t addressWrite = 0x52;
-	uint8_t addressRead = 0x53;
-	uint8_t resultAddress[] = {0x1e};
-	uint8_t rawData[] = {0, 0};
-	status = HAL_I2C_Master_Transmit(&hi2c2, addressWrite, resultAddress, 1, 1);
-	if (status != HAL_OK)
-	{
-		return status;
-	}
-	HAL_Delay(1);
-	status = HAL_I2C_Master_Receive(&hi2c2, addressRead, rawData, 2, 1);
-	if (status != HAL_OK)
-	{
-		return status;
-	}
-	*distance_p = (rawData[0] << 8) + rawData[1] - 20;
-	if (*distance_p == 0 || *distance_p == 8170)
-	{
-		return HAL_BUSY;
-	}
-	return HAL_OK;
-//	if (*distance_p < 0)
-//	{
-//		*distance_p = 0;
-//	}
-//	else if (*distance_p > 2000)
-//	{
-//		*distance_p = 123;
-//	}
-	return HAL_OK;
-}
 /* USER CODE END 4 */
 
 /**
