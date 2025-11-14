@@ -16,9 +16,6 @@
     #define SYSTEM_DELAY(t) HAL_Delay(t)
 #endif
 
-#define INSENSITIVITY 50
-#define TOF_DISTANCE_UNKNOWN -1
-
 // Constants for VL350X I2C Interface
 const uint8_t WRITE_ADDRESS = 0x52;
 const uint8_t READ_ADDRESS = 0x53;
@@ -89,7 +86,7 @@ enum TOF_Status TOF_run_task(I2C_HandleTypeDef *hi2c)
 	else
 	{
 		count++;
-		if (count == INSENSITIVITY)
+		if (count == TOF_SENSITIVITY)
 		{
 			return TOF_SUCCESS;
 		}

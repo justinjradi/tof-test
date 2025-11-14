@@ -28,16 +28,7 @@ Core/Src/main.o: ../Core/Src/main.c ../Core/Inc/main.h \
  ../Drivers/STM32L4xx_HAL_Driver/Inc/stm32l4xx_hal_qspi.h \
  ../Drivers/STM32L4xx_HAL_Driver/Inc/stm32l4xx_hal_uart.h \
  ../Drivers/STM32L4xx_HAL_Driver/Inc/stm32l4xx_hal_uart_ex.h \
- ../Drivers/BSP/Components/vl350x/vl53l0x_def.h \
- ../Drivers/BSP/Components/vl350x/vl53l0x_device.h \
- ../Drivers/BSP/Components/vl350x/vl53l0x_types.h \
- ../Drivers/BSP/Components/vl350x/vl53l0x_api.h \
- ../Drivers/BSP/Components/vl350x/vl53l0x_api_strings.h \
- ../Drivers/BSP/Components/vl350x/vl53l0x_def.h \
- ../Drivers/BSP/Components/vl350x/vl53l0x_platform.h \
- ../Drivers/BSP/Components/vl350x/vl53l0x_platform_log.h \
- ../Drivers/BSP/Components/vl350x/vl53l0x_tof.h \
- ../Drivers/BSP/Components/vl350x/vl53l0x_tof.h ../Core/Inc/tof.h
+ ../Core/Inc/tof.h
 ../Core/Inc/main.h:
 ../Drivers/STM32L4xx_HAL_Driver/Inc/stm32l4xx_hal.h:
 ../Core/Inc/stm32l4xx_hal_conf.h:
@@ -68,14 +59,4 @@ Core/Src/main.o: ../Core/Src/main.c ../Core/Inc/main.h \
 ../Drivers/STM32L4xx_HAL_Driver/Inc/stm32l4xx_hal_qspi.h:
 ../Drivers/STM32L4xx_HAL_Driver/Inc/stm32l4xx_hal_uart.h:
 ../Drivers/STM32L4xx_HAL_Driver/Inc/stm32l4xx_hal_uart_ex.h:
-../Drivers/BSP/Components/vl350x/vl53l0x_def.h:
-../Drivers/BSP/Components/vl350x/vl53l0x_device.h:
-../Drivers/BSP/Components/vl350x/vl53l0x_types.h:
-../Drivers/BSP/Components/vl350x/vl53l0x_api.h:
-../Drivers/BSP/Components/vl350x/vl53l0x_api_strings.h:
-../Drivers/BSP/Components/vl350x/vl53l0x_def.h:
-../Drivers/BSP/Components/vl350x/vl53l0x_platform.h:
-../Drivers/BSP/Components/vl350x/vl53l0x_platform_log.h:
-../Drivers/BSP/Components/vl350x/vl53l0x_tof.h:
-../Drivers/BSP/Components/vl350x/vl53l0x_tof.h:
 ../Core/Inc/tof.h:

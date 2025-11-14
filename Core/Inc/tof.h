@@ -10,6 +10,9 @@
 
 #include "stm32l4xx_hal.h"
 
+#define TOF_DISTANCE_UNKNOWN -1
+#define TOF_SENSITIVITY 50				// Larger value -> Less sensitive
+
 enum TOF_Status
 {
 	TOF_SUCCESS,

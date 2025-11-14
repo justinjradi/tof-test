@@ -1,2 +1,2 @@
-../Core/Src/tof.c:36:19:TOF_get_distance	64	dynamic
-../Core/Src/tof.c:78:17:TOF_run_task	24	static
+../Core/Src/tof.c:33:19:TOF_get_distance	64	dynamic
+../Core/Src/tof.c:75:17:TOF_run_task	24	static

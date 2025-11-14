@@ -27,9 +27,6 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <string.h>
-#include "vl53l0x_def.h"
-#include "vl53l0x_api.h"
-#include "vl53l0x_tof.h"
 #include "tof.h"
 /* USER CODE END Includes */
 
@@ -59,7 +56,6 @@ UART_HandleTypeDef huart1;
 
 /* USER CODE BEGIN PV */
 char buffer[BUFFER_SIZE];
-int distance;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -110,7 +106,7 @@ int main(void)
   MX_QUADSPI_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
-  distance = -1;
+
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -316,7 +312,6 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOE_CLK_ENABLE();
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
-  __HAL_RCC_GPIOC_CLK_ENABLE();		// VL53L0X uses PC6
 
   /* USER CODE END MX_GPIO_Init_2 */
 }
