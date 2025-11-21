@@ -11,16 +11,16 @@
 #include "stm32l4xx_hal.h"
 
 #define TOF_DISTANCE_UNKNOWN -1
-#define TOF_SENSITIVITY 50				// Larger value -> Less sensitive
+#define TOF_SENSITIVITY 25				// Larger value -> Less sensitive
 
-enum TOF_Status
+typedef enum
 {
 	TOF_SUCCESS,
 	TOF_ERROR,
 	TOF_PENDING
-};
+} TOF_Status;
 
 HAL_StatusTypeDef TOF_get_distance(I2C_HandleTypeDef *hi2c, int *distance_p);
-enum TOF_Status TOF_run_task(I2C_HandleTypeDef *hi2c);
+TOF_Status TOF_run_task(I2C_HandleTypeDef *hi2c);
 
 #endif /* INC_TOF_H_ */

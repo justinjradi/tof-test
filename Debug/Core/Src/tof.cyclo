@@ -1,2 +1,2 @@
 ../Core/Src/tof.c:33:19:TOF_get_distance	8
-../Core/Src/tof.c:75:17:TOF_run_task	4
+../Core/Src/tof.c:75:12:TOF_run_task	4

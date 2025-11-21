@@ -72,7 +72,7 @@ HAL_StatusTypeDef TOF_get_distance(I2C_HandleTypeDef *hi2c, int *distance_p)
 	return HAL_OK;
 }
 
-enum TOF_Status TOF_run_task(I2C_HandleTypeDef *hi2c)
+TOF_Status TOF_run_task(I2C_HandleTypeDef *hi2c)
 {
 	int distance = TOF_DISTANCE_UNKNOWN;
 	if (TOF_get_distance(hi2c, &distance) != HAL_OK)
