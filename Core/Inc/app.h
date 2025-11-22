@@ -6,6 +6,14 @@
 
 // EXPORTED DEFINITIONS
 
+#ifndef DEBUG
+#define DEBUG
+#endif
+
+#ifndef DO_POWER_SAVING
+// #define DO_POWER_SAVING
+#endif
+
 typedef enum {
 	APP_MODE_IDLE,
 	APP_MODE_PLAYING_COMMAND,

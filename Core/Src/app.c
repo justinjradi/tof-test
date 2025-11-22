@@ -3,10 +3,16 @@
 #include "app.h"
 #include "tof.h"
 
+
+#ifdef DEBUG
+#include <string.h>
+#include <stdio.h>
+#endif
+
 // PRIVATE DEFINITIONS
 
 #define NUM_COMMANDS 3
-#define MIN_TIME_LIMIT 1000
+#define MIN_TIME_LIMIT 4000
 #define MAX_TIME_LIMIT 8000
 
 typedef enum {
@@ -21,6 +27,10 @@ typedef enum {
 
 // PRIVATE VARIABLES
 
+#ifdef DEBUG
+char buffer[128];
+#endif
+
 // Data specific to current game
 AppMode app_mode;
 uint32_t score;
@@ -28,21 +38,25 @@ uint32_t score;
 // Data specific to the current command and response
 BopItCommand command;
 uint32_t time_limit;
+uint32_t time_elapsed;
 ResponseStatus response_status;
 
 // For use by countdown functions
 volatile static uint32_t initial_timestamp;
 
+// For use by rand function
+volatile static uint32_t seed = 0;
+
 // Peripheral handles
-volatile static I2C_HandleTypeDef *hi2c;
-volatile static UART_HandleTypeDef *huart;
+static I2C_HandleTypeDef *hi2c = NULL;
+static UART_HandleTypeDef *huart = NULL;
 
 // PRIVATE FUNCTION DECLARATIONS
 
 void handle_capture();
 void game_over_sequence();
 uint8_t rand(uint8_t max_value);
-uint32_t compute_time_limit(uint32_t min, uint32_t max, uint8_t score);
+uint32_t compute_time_limit(uint32_t min, uint32_t max, uint32_t score);
 void start_countdown();
 CountdownStatus update_countdown_and_get_result();
 
@@ -75,15 +89,20 @@ void reset_game_data() {
 void BOPIT_Start() {
     reset_game_data();
     while (1) {
-    		// UD_UpdateGameStatus(huart, gameData.app_mode, gameData.command);
+    		// UD_UpdateGameStatus(huart, app_mode, command);
 				// UD_UpdateScore(huart, score);
+
+				// DEBUG
+				__NOP();
+
         switch (app_mode) {
             case APP_MODE_IDLE:
                 break;
             case APP_MODE_PLAYING_COMMAND:
-                command = rand(NUM_COMMANDS) + 1;
+                command = rand(NUM_COMMANDS - 1) + 1;
                 // PLAY COMMAND HERE...
                 // AP_PlayRecording(command)
+                HAL_Delay(1000);	// temporary
                 app_mode = APP_MODE_CAPTURING_RESPONSE;
                 break;
             case APP_MODE_CAPTURING_RESPONSE:
@@ -92,8 +111,13 @@ void BOPIT_Start() {
                 if (response_status == RESPONSE_STATUS_FAILURE) {
                     game_over_sequence();
                     reset_game_data();
+                    app_mode = APP_MODE_IDLE;
+										#ifdef DO_POWER_SAVING
+                    // TODO: Switch to low-power sleep mode
+										#endif
                 } else {
                     score++;
+                    app_mode = APP_MODE_PLAYING_COMMAND;
                 }
                 break;
         }
@@ -106,13 +130,19 @@ void BOPIT_Start() {
 void BOPIT_Handle_Button_Press() {
     switch (app_mode) {
         case APP_MODE_IDLE:
+						#ifdef DO_POWER_SAVING
+						// TODO: Exit low-power sleep mode
+						#endif
             app_mode = APP_MODE_PLAYING_COMMAND;
             break;
         case APP_MODE_PLAYING_COMMAND:
-        		if (command == COMMAND_BOP_IT) {
-        			response_status = RESPONSE_STATUS_SUCCESS;
-        		}
+        		__NOP();
             break;
+        case APP_MODE_CAPTURING_RESPONSE:
+      			if (command == COMMAND_BOP_IT) {
+      					response_status = RESPONSE_STATUS_SUCCESS;
+      			}
+        	  break;
     }
 }
 
@@ -124,15 +154,19 @@ void BOPIT_Handle_Button_Press() {
 void handle_capture() {
     switch (command) {
         case COMMAND_NONE:
+						#ifdef DEBUG
+        		Error_Handler();
+						#endif
             break;
         case COMMAND_CLAP_IT:
+            response_status = RESPONSE_STATUS_SUCCESS; // Temporary; may remove when implemented
+        		__NOP();
             // CAPTURE RESPONSE HERE...
             break;
         case COMMAND_COVER_IT:
             start_countdown();
-            TOF_Status TOF_status = TOF_ERROR;
             for (;;) {
-            		if (update_countdown_and_get_result == RESPONSE_STATUS_FAILURE) {
+            		if (update_countdown_and_get_result() == COUNTDOWN_STATUS_OUT_OF_TIME) {
             			response_status = RESPONSE_STATUS_FAILURE;
             			break;
             		} else if (TOF_run_task(hi2c) == TOF_SUCCESS) {
@@ -147,9 +181,10 @@ void handle_capture() {
         	  response_status = RESPONSE_STATUS_FAILURE;
         	  start_countdown();
         		for (;;) {
-        				if ((update_countdown_and_get_result == COUNTDOWN_STATUS_OUT_OF_TIME) ||
+        				if ((update_countdown_and_get_result() == COUNTDOWN_STATUS_OUT_OF_TIME) ||
         						(response_status == RESPONSE_STATUS_SUCCESS)) {
         					  break;
+        				}
         		}
         		// When button is pressed, the interrupt will call BOPIT_Handle_Button_Press to update
         		// the response status to RESPONSE_STATUS_SUCCESS.
@@ -167,7 +202,11 @@ void game_over_sequence() {
   * @brief  Returns a pseudorandom integer in the range [0, max_value].
   */
 uint8_t rand(uint8_t max_value) {
-    return ((uint8_t)HAL_GetTick()) % max_value;
+		if (seed == 0) {
+				seed = (uint32_t)HAL_GetTick();
+		}
+		seed = seed * 1103515245 + 12345;
+		return  (uint8_t)((seed / 65536) % 32768) % (3 + 1);
 }
 
 /**
@@ -176,11 +215,11 @@ uint8_t rand(uint8_t max_value) {
   * @param max	Maximum time limit milliseconds.
   * @retval Computed time limit.
   */
-uint32_t compute_time_limit(uint32_t min, uint32_t max, uint8_t score) {
+uint32_t compute_time_limit(uint32_t min, uint32_t max, uint32_t score) {
     if (score < 3) {
         return max;
     } else if (score < 20) {
-        return max - ((score - 3) * ((max - min) / (5 - 3)));
+        return max - ((score - 3) * ((max - min) / (20 - 3)));
     } else {
         return min;
     }
@@ -191,7 +230,17 @@ void start_countdown() {
 }
 
 CountdownStatus update_countdown_and_get_result() {
-	  if (HAL_GetTick() > initial_timestamp + time_limit) {
+	  // Updates global time elapsed variable
+		time_elapsed = HAL_GetTick() - initial_timestamp;
+
+		#ifdef DEBUG
+  	sprintf(buffer, "Mode = %d | Command = %d | Time elapsed = %lu of %lu | Score = %lu\r\n",
+  			(int)app_mode, (int)command, time_elapsed, time_limit, score);
+  	HAL_UART_Transmit(huart, (uint8_t *)buffer, strlen(buffer), 100);
+		#endif
+
+
+	  if (time_elapsed > time_limit) {
 	  	  return COUNTDOWN_STATUS_OUT_OF_TIME;
 	  }
 	  // Else

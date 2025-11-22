@@ -11,7 +11,7 @@
 #include "stm32l4xx_hal.h"
 
 #define TOF_DISTANCE_UNKNOWN -1
-#define TOF_SENSITIVITY 25				// Larger value -> Less sensitive
+#define TOF_SENSITIVITY 5				// Larger value -> Less sensitive
 
 typedef enum
 {

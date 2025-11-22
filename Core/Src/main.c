@@ -56,7 +56,7 @@ QSPI_HandleTypeDef hqspi;
 UART_HandleTypeDef huart1;
 
 /* USER CODE BEGIN PV */
-char buffer[BUFFER_SIZE];
+//char buffer[BUFFER_SIZE];
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -113,11 +113,12 @@ int main(void)
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   BOPIT_Set_I2C_Handle(&hi2c2);
+  BOPIT_Set_UART_Handle(&huart1);
   BOPIT_Start();
   Error_Handler();
   while (1)
   {
-  	enum TOF_Status cover_it_status = TOF_PENDING;
+  	TOF_Status cover_it_status = TOF_PENDING;
   	while (cover_it_status != TOF_SUCCESS)
   	{
   		cover_it_status = TOF_run_task(&hi2c2);
@@ -323,6 +324,10 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
 
+  /* EXTI interrupt init*/
+  HAL_NVIC_SetPriority(EXTI15_10_IRQn, 0, 0);
+  HAL_NVIC_EnableIRQ(EXTI15_10_IRQn);
+
   /* USER CODE BEGIN MX_GPIO_Init_2 */
 
   /* USER CODE END MX_GPIO_Init_2 */
@@ -330,7 +335,7 @@ static void MX_GPIO_Init(void)
 
 /* USER CODE BEGIN 4 */
 void HAL_GPIO_EXTI_Callback(uint16_t pin) {
-  if (pin == BUTTON_EXTI13_Pin) {
+  if (pin == GPIO_PIN_13) {
     BOPIT_Handle_Button_Press();
   }
 }

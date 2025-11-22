@@ -1,0 +1,11 @@
+../Core/Src/app.c:66:6:BOPIT_Set_I2C_Handle	16	static
+../Core/Src/app.c:72:6:BOPIT_Set_UART_Handle	16	static
+../Core/Src/app.c:81:6:reset_game_data	4	static
+../Core/Src/app.c:89:6:BOPIT_Start	8	static,ignoring_inline_asm
+../Core/Src/app.c:130:6:BOPIT_Handle_Button_Press	4	static,ignoring_inline_asm
+../Core/Src/app.c:154:6:handle_capture	8	static,ignoring_inline_asm
+../Core/Src/app.c:197:6:game_over_sequence	4	static,ignoring_inline_asm
+../Core/Src/app.c:204:9:rand	16	static
+../Core/Src/app.c:218:10:compute_time_limit	24	static
+../Core/Src/app.c:228:6:start_countdown	8	static
+../Core/Src/app.c:232:17:update_countdown_and_get_result	32	static
